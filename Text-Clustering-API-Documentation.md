@@ -6,14 +6,14 @@ The Unified Text Analysis API includes advanced text clustering capabilities usi
 
 ```mermaid
 flowchart TD
-    A[Input Texts] --> B[Entity Extraction (spaCy)]
-    B --> C[Alias Discovery (sentence-transformers + AgglomerativeClustering)]
-    C --> D[Topic Classification (BART zero-shot)]
-    D --> E[Embedding Generation (all-MiniLM-L6-v2)]
-    E --> F[Graph Construction]
-    F --> G[Community Detection (Louvain)]
-    G --> H[Large Community Splitting]
-    H --> I[Output Clusters]
+    A["Input Texts"] --> B["Entity Extraction (spaCy)"]
+    B --> C["Alias Discovery (sentence-transformers + AgglomerativeClustering)"]
+    C --> D["Topic Classification (BART zero-shot)"]
+    D --> E["Embedding Generation (all-MiniLM-L6-v2)"]
+    E --> F["Graph Construction"]
+    F --> G["Community Detection (Louvain)"]
+    G --> H["Large Community Splitting"]
+    H --> I["Output Clusters"]
 ```
 
 ---
