@@ -1,6 +1,3 @@
-# Mistify Code Overview
-
-## Project Overview
 Mistify is a unified text analysis API that provides a suite of services for natural language processing. It is built using Python and FastAPI, offering endpoints for language detection, content classification, translation, sentence embeddings, and text clustering. The service is designed to be containerized using Docker for easy deployment and scalability.
 
 ## Core Functionalities
