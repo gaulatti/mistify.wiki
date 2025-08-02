@@ -1,4 +1,3 @@
-This file has been moved to the wiki and is no longer available in this directory.
 # Text Clustering API Documentation
 
 ## Overview
