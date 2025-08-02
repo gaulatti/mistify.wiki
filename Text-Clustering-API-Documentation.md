@@ -1,5 +1,23 @@
 The Unified Text Analysis API includes advanced text clustering capabilities using an entity-aware, topic-gated community detection algorithm. This feature automatically groups similar texts based on a sophisticated combination of content similarity, shared named entities, and topic coherence. It is designed to find meaningful, granular clusters in large sets of documents.
 
+---
+
+## Clustering Pipeline Overview
+
+```mermaid
+flowchart TD
+    A[Input Texts] --> B[Entity Extraction (spaCy)]
+    B --> C[Alias Discovery (sentence-transformers + AgglomerativeClustering)]
+    C --> D[Topic Classification (BART zero-shot)]
+    D --> E[Embedding Generation (all-MiniLM-L6-v2)]
+    E --> F[Graph Construction]
+    F --> G[Community Detection (Louvain)]
+    G --> H[Large Community Splitting]
+    H --> I[Output Clusters]
+```
+
+---
+
 ## How It Works
 
 The clustering algorithm is a pipeline that processes texts in multiple stages to build a similarity graph and then partition it into communities.
@@ -23,11 +41,26 @@ The clustering algorithm is a pipeline that processes texts in multiple stages t
 
 7.  **Large Community Splitting**: To ensure clusters are granular, any community larger than `big_community_size` is recursively split. This is done by re-running the Louvain algorithm on a subgraph containing only the edges with a higher similarity score, effectively tightening the clustering criteria until the sub-clusters are small enough or cohesive enough (based on `avg_similarity_min`).
 
+---
+
 ## API Endpoint
 
 ### POST /cluster
 
 Clusters a list of texts using the described algorithm.
+
+#### Request-Response Flow
+
+```mermaid
+sequenceDiagram
+    participant Client
+    participant API
+    participant Models
+    Client->>API: POST /cluster (texts, params)
+    API->>Models: Load NLP & Embedding Models
+    API->>API: Run Clustering Pipeline
+    API-->>Client: JSON Response (clusters, debug info)
+```
 
 #### Request Body
 
