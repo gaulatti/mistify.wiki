@@ -1,5 +1,3 @@
-# Build Strategy: The Dockerfile Dance
-
 The Mistify service uses a two-stage Docker build process to optimize for speed, efficiency, and caching. This involves two separate Dockerfiles: `Dockerfile.base` and `Dockerfile`. This strategy is designed to separate slow-moving, heavy dependencies from the fast-moving application code.
 
 ## 1. The Base Image (`Dockerfile.base`)
