@@ -1,5 +1,3 @@
-## Overview
-
 The Unified Text Analysis API includes advanced text clustering capabilities using an entity-aware, topic-gated community detection algorithm. This feature automatically groups similar texts based on a sophisticated combination of content similarity, shared named entities, and topic coherence. It is designed to find meaningful, granular clusters in large sets of documents.
 
 ## How It Works
