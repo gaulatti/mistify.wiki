@@ -1,48 +1,115 @@
 # Infrastructure and Deployment
 
-This document outlines the infrastructure and deployment process for the Mistify service. The entire CI/CD pipeline is managed through GitHub Actions, and the infrastructure is defined using Terraform.
+This document outlines the infrastructure and deployment process for the Mistify service. The entire CI/CD pipeline is managed through GitHub Actions, and the infrastructure is defined using the AWS Cloud Development Kit (CDK) in TypeScript.
+
+---
 
 ## CI/CD Workflows
 
 There are two main GitHub Actions workflows located in the `.github/workflows` directory:
 
-1.  **`build-base.yml`**: This workflow is responsible for building and pushing the base Docker image.
-    -   **Trigger**: This workflow is triggered on pushes to the `main` branch *only if* there are changes in `Dockerfile.base` or `requirements.txt`.
-    -   **Jobs**:
-        -   `build-and-push-base`: Builds the base Docker image using `Dockerfile.base` and pushes it to the GitHub Container Registry (ghcr.io). This image contains all the Python dependencies and is used to speed up subsequent builds.
-        -   `build-and-push-app`: Builds the final application image using the `Dockerfile` and the base image. This image is also pushed to ghcr.io.
-        -   `deploy`: Deploys the application to the on-premises host using SSH. It pulls the latest image, stops and removes the old container, and starts a new one.
+1. **`build-base.yml`**: Responsible for building and pushing the base Docker image.
 
-2.  **`deploy.yml`**: This workflow is responsible for deploying the application.
-    -   **Trigger**: This workflow is triggered on every push to the `main` branch, but it ignores changes in the `infrastructure/` directory.
-    -   **Jobs**:
-        -   `check-base-changes`: This job checks if `Dockerfile.base` or `requirements.txt` have changed. If they have, it sets an output variable to `true`, which prevents the rest of the workflow from running (as the `build-base.yml` workflow will handle the build and deployment).
-        -   `build-and-push`: If the base files have not changed, this job builds the application Docker image and pushes it to ghcr.io.
-        -   `deploy`: This job deploys the application to the on-premises host, similar to the `deploy` job in the `build-base.yml` workflow.
+   - **Trigger**: Runs on pushes to the `main` branch if `Dockerfile.base` or `requirements.txt` change.
+   - **Jobs**:
+     - `build-and-push-base`: Builds the base Docker image using `Dockerfile.base` and pushes it to GitHub Container Registry (ghcr.io). This image contains all Python dependencies and speeds up subsequent builds.
+     - `build-and-push-app`: Builds the final application image using the main `Dockerfile` and the base image, then pushes it to ghcr.io.
+     - `deploy`: Deploys the application to the on-premises host via SSH. It pulls the latest image, stops and removes the old container, and starts a new one.
 
-## Infrastructure
+2. **`deploy.yml`**: Handles application deployment.
+   - **Trigger**: Runs on every push to the `main` branch, ignoring changes in the `infrastructure/` directory.
+   - **Jobs**:
+     - `check-base-changes`: Checks if `Dockerfile.base` or `requirements.txt` have changed. If so, it prevents the rest of the workflow from running (since `build-base.yml` will handle the build and deployment).
+     - `build-and-push`: If the base files have not changed, this job builds the application Docker image and pushes it to ghcr.io.
+     - `deploy`: Deploys the application to the on-premises host, similar to the `deploy` job in `build-base.yml`.
 
-The infrastructure for the Mistify service is managed with the AWS Cloud Development Kit (CDK), and the configuration files are located in the `infrastructure/` directory.
+---
 
--   **`lib/mistify-stack.ts`**: This file defines the core infrastructure stack, including resources like the virtual machine, network settings, and any other necessary AWS components.
--   **`bin/mistify.ts`**: This is the entrypoint for the CDK application, where the stack is instantiated.
--   **`package.json`**: This file manages the project's dependencies and defines useful scripts for building, testing, and deploying the infrastructure.
+## Infrastructure as Code: AWS CDK Package
+
+The infrastructure for Mistify is managed with the AWS CDK (Cloud Development Kit) in TypeScript, located in the `service/infrastructure/` directory.
+
+### Key Files and Structure
+
+- **`cdk.json`**: Configures how the CDK app is executed. The entry point is `bin/mistify.ts`, run via `npx ts-node`.
+- **`package.json`**: Manages dependencies and scripts for building, testing, linting, and deploying the infrastructure.
+- **`tsconfig.json`**: TypeScript configuration for strict type checking and modern JavaScript output.
+- **`lib/index.ts`**: Defines the main infrastructure stack (`MistifyStack`).
+- **`bin/mistify.ts`**: Entrypoint for the CDK app; instantiates the stack and loads environment variables.
+- **`jest.config.js`**: Configuration for running unit tests with Jest.
+
+### Main Stack: `MistifyStack`
+
+Defined in `lib/index.ts`, the `MistifyStack` provisions AWS resources for Mistify. Currently, it includes:
+
+- **CloudWatch Log Group**:
+  - Name: `/services/mistify`
+  - Retention: 1 week
+  - Removal Policy: Destroyed when the stack is deleted
+  - Purpose: Centralized logging for Mistify service monitoring
+
+The stack is designed for easy extension—additional AWS resources (e.g., EC2, S3, networking) can be added as needed.
+
+### Entrypoint: `bin/mistify.ts`
+
+- Loads environment variables (via `dotenv`).
+- Instantiates the `MistifyStack`.
+- Can be configured for specific AWS accounts/regions by uncommenting and editing the `env` property.
+
+### Scripts and Commands
+
+From the `service/infrastructure` directory, you can:
+
+- **Build the project**:
+  ```bash
+  npm run build
+  ```
+- **Watch for changes and auto-compile**:
+  ```bash
+  npm run watch
+  ```
+- **Run unit tests**:
+  ```bash
+  npm test
+  ```
+- **Deploy the stack to AWS**:
+  ```bash
+  npm run deploy
+  ```
+- **Synthesize the CloudFormation template**:
+  ```bash
+  npm run build:synth
+  ```
+- **Diff against deployed stack**:
+  ```bash
+  npm run cdk:diff
+  ```
 
 ### Provisioning the Infrastructure
 
-To provision the infrastructure, you will need to have Node.js, npm, and the AWS CDK CLI installed and configured with your AWS credentials.
+To provision the infrastructure:
 
-1.  Navigate to the `infrastructure` directory:
-    ```bash
-    cd service/infrastructure
-    ```
-2.  Install the dependencies:
-    ```bash
-    npm install
-    ```
-3.  Deploy the stack to your AWS account:
-    ```bash
-    cdk deploy
-    ```
+1. Navigate to the `infrastructure` directory:
+   ```bash
+   cd service/infrastructure
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Deploy the stack:
+   ```bash
+   npm run deploy
+   ```
 
-This will create all the necessary resources in your AWS account.
+This will create all necessary AWS resources, including the CloudWatch Log Group, in your AWS account.
+
+---
+
+## Extending the Infrastructure
+
+The current setup is minimal and focused on logging. To add more AWS resources (e.g., EC2, S3, VPC), extend the `MistifyStack` class in `lib/index.ts` using AWS CDK constructs. Refer to the [AWS CDK documentation](https://docs.aws.amazon.com/cdk/latest/guide/home.html) for examples and best practices.
+
+---
+
+Let me know if you want to include more details or code samples for extending the stack!

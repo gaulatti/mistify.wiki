@@ -13,10 +13,11 @@ The clustering algorithm is a pipeline that processes texts in multiple stages t
 4.  **Embedding Generation**: The full text of each document is encoded into a high-dimensional vector (embedding) using the `all-MiniLM-L6-v2` sentence transformer model. These embeddings capture the semantic meaning of the texts.
 
 5.  **Graph Construction**: A similarity graph is constructed where nodes are the texts. An edge is created between two nodes if they meet specific criteria:
-    *   **Topic Gate**: They must belong to the same topic (and not the "misc" topic).
-    *   **Entity-Aware Similarity**: An edge is added if the texts share at least one canonical entity and their cosine similarity is above `similarity_entity`.
-    *   **Global Similarity**: An edge is added if the texts have no shared entities but their cosine similarity is above a higher threshold, `similarity_global`.
-    The weight of the edge is the cosine similarity score.
+
+    - **Topic Gate**: They must belong to the same topic (and not the "misc" topic).
+    - **Entity-Aware Similarity**: An edge is added if the texts share at least one canonical entity and their cosine similarity is above `similarity_entity`.
+    - **Global Similarity**: An edge is added if the texts have no shared entities but their cosine similarity is above a higher threshold, `similarity_global`.
+      The weight of the edge is the cosine similarity score.
 
 6.  **Community Detection**: The `networkx` library's implementation of the Louvain algorithm (`louvain_communities`) is used on the graph to detect communities of closely related texts.
 
@@ -33,10 +34,10 @@ Clusters a list of texts using the described algorithm.
 ```json
 {
   "texts": ["text1", "text2", "text3"],
-  "similarity_entity": 0.40,
-  "similarity_global": 0.60,
+  "similarity_entity": 0.4,
+  "similarity_global": 0.6,
   "big_community_size": 30,
-  "avg_similarity_min": 0.50,
+  "avg_similarity_min": 0.5,
   "topic_labels": ["economy", "politics", "sports", "conflict", "misc"],
   "debug": false
 }
@@ -63,7 +64,7 @@ The API returns a detailed response including the total number of texts, the num
     }
   ],
   "debug_info": {
-    "edge_reasons": {"0-1": "ENT & 0.75"},
+    "edge_reasons": { "0-1": "ENT & 0.75" },
     "total_edges": 5,
     "topics": ["economy", "politics"],
     "entities_count": 12
@@ -75,12 +76,12 @@ The API returns a detailed response including the total number of texts, the num
 
 The clustering behavior can be fine-tuned through the API request body or by setting environment variables for defaults.
 
--   `similarity_entity` (float, default: 0.40): The cosine similarity threshold required for two texts that share an entity to be connected in the graph.
--   `similarity_global` (float, default: 0.60): The higher cosine similarity threshold required for two texts with no shared entities to be connected.
--   `big_community_size` (int, default: 30): The maximum size of a community before the system attempts to split it into smaller, more cohesive sub-clusters.
--   `avg_similarity_min` (float, default: 0.50): During the splitting of large communities, if the average similarity of a community is above this threshold, it will not be split further, even if it's large.
--   `topic_labels` (list of strings, optional): A list of custom topic labels to use for the topic-gating step.
--   `CLUSTERING_ALIAS_THR` (float, default: 0.20, internal): The cosine distance threshold for clustering entity aliases. Not user-configurable via API.
+- `similarity_entity` (float, default: 0.40): The cosine similarity threshold required for two texts that share an entity to be connected in the graph.
+- `similarity_global` (float, default: 0.60): The higher cosine similarity threshold required for two texts with no shared entities to be connected.
+- `big_community_size` (int, default: 30): The maximum size of a community before the system attempts to split it into smaller, more cohesive sub-clusters.
+- `avg_similarity_min` (float, default: 0.50): During the splitting of large communities, if the average similarity of a community is above this threshold, it will not be split further, even if it's large.
+- `topic_labels` (list of strings, optional): A list of custom topic labels to use for the topic-gating step.
+- `CLUSTERING_ALIAS_THR` (float, default: 0.20, internal): The cosine distance threshold for clustering entity aliases. Not user-configurable via API.
 
 ## Example Usage
 
@@ -139,6 +140,7 @@ The clustering functionality relies on several pre-trained models:
 ### Installation
 
 Ensure all dependencies are installed from `requirements.txt` and the SpaCy model is downloaded:
+
 ```bash
 pip install -r requirements.txt
 python -m spacy download en_core_web_sm
@@ -146,19 +148,19 @@ python -m spacy download en_core_web_sm
 
 ## Performance Considerations
 
--   **Complexity**: The core similarity computation is O(n²), making it resource-intensive for very large `n` (number of texts). The service is optimized for handling hundreds to a few thousand texts per request.
--   **Memory Usage**: The models (especially the sentence transformer and classifier) require significant memory. A machine with at least 8GB of RAM is recommended, with more for GPU usage.
--   **Batch Processing**: Internally, the service uses batching for NLP and embedding tasks to improve efficiency.
--   **Hardware Acceleration**: The service will automatically leverage CUDA (NVIDIA GPUs) or MPS (Apple Silicon) if available, falling back to CPU otherwise. GPU usage significantly speeds up processing.
+- **Complexity**: The core similarity computation is O(n²), making it resource-intensive for very large `n` (number of texts). The service is optimized for handling hundreds to a few thousand texts per request.
+- **Memory Usage**: The models (especially the sentence transformer and classifier) require significant memory. A machine with at least 8GB of RAM is recommended, with more for GPU usage.
+- **Batch Processing**: Internally, the service uses batching for NLP and embedding tasks to improve efficiency.
+- **Hardware Acceleration**: The service will automatically leverage CUDA (NVIDIA GPUs) or MPS (Apple Silicon) if available, falling back to CPU otherwise. GPU usage significantly speeds up processing.
 
 ## Error Handling
 
 The endpoint is designed to be robust and provides clear error messages:
 
--   `503 Service Unavailable`: Returned if the clustering models (embedder or NLP) failed to load on startup.
--   `400 Bad Request`: Returned if the `texts` field is empty or missing from the request.
--   `408 Request Timeout`: If the clustering process exceeds the configured timeout.
--   `500 Internal Server Error`: For any other unexpected failures during the clustering process.
+- `503 Service Unavailable`: Returned if the clustering models (embedder or NLP) failed to load on startup.
+- `400 Bad Request`: Returned if the `texts` field is empty or missing from the request.
+- `408 Request Timeout`: If the clustering process exceeds the configured timeout.
+- `500 Internal Server Error`: For any other unexpected failures during the clustering process.
 
 ## Best Practices
 
