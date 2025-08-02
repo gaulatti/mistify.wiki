@@ -1,5 +1,3 @@
-# Build and Model Caching Optimization
-
 ## Overview
 
 To ensure fast startup times, reliable deployments, and complete offline capability, all required machine learning models are downloaded and verified during the Docker build process. This approach eliminates runtime network dependencies and startup delays caused by model downloads.
