@@ -1,9 +1,3 @@
-Welcome to the Mistify Wiki!
-
-This wiki contains detailed documentation for the Mistify Unified Text Analysis API.
-
-Use the sidebar to navigate between pages.
-
 # Mistify: Unified Text Analysis API
 
 Mistify is a powerful, all-in-one AI service for advanced text analysis. It provides a unified FastAPI interface for a suite of natural language processing tasks, including language detection, content classification, translation, sentence embeddings, and sophisticated text clustering.
