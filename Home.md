@@ -12,6 +12,7 @@ Mistify is a powerful, all-in-one AI service for advanced text analysis. It prov
 - **Unified Analysis**: A single endpoint to chain multiple operations like detection, classification, and translation in one efficient call.
 - **Hardware Acceleration**: Automatically utilizes CUDA (NVIDIA) and MPS (Apple Silicon) for significant performance gains, with a seamless fallback to CPU.
 - **Containerized and Offline-Ready**: The entire service, including all its models, is containerized with Docker. The build process downloads and verifies all models, ensuring the container can run in a fully offline environment.
+- **[Private Observability](Observability)**: Bearer-protected Prometheus telemetry covers HTTP, gRPC, queue, worker, callback, model, process, and GPU behavior with bounded labels.
 
 ## API Endpoints
 

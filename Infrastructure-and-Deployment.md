@@ -23,6 +23,20 @@ There are two main GitHub Actions workflows located in the `.github/workflows` d
      - `build-and-push`: If the base files have not changed, this job builds the application Docker image and pushes it to ghcr.io.
      - `deploy`: Deploys the application to the on-premises host, similar to the `deploy` job in `build-base.yml`.
 
+### Required observability secret
+
+Both deployment workflows require the GitHub Actions secret
+`METRICS_BEARER_TOKEN`. It is passed to the Mistify container at runtime and
+the application refuses to start when it is absent. The central
+`gaulatti/prometheus` deployment must hold the same secret, reach Mistify over
+the managed private service network, and send it as a Bearer token when scraping
+`GET /metrics`. Do not place the token in repository variables, Compose files,
+metric labels, logs, or URLs.
+
+Prometheus scrape configuration, storage, dashboards, and alerts remain owned
+by `gaulatti/prometheus`; Mistify owns only its instrumentation and protected
+endpoint.
+
 ---
 
 ## Infrastructure as Code: AWS CDK Package
