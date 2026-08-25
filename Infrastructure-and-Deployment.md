@@ -25,13 +25,13 @@ There are two main GitHub Actions workflows located in the `.github/workflows` d
 
 ### Required observability secret
 
-Both deployment workflows require the GitHub Actions secret
-`METRICS_BEARER_TOKEN`. It is passed to the Mistify container at runtime and
-the application refuses to start when it is absent. The central
-`gaulatti/prometheus` deployment must hold the same secret, reach Mistify over
-the managed private service network, and send it as a Bearer token when scraping
-`GET /metrics`. Do not place the token in repository variables, Compose files,
-metric labels, logs, or URLs.
+Both deployment workflows pass the optional GitHub Actions secret
+`METRICS_BEARER_TOKEN` to the Mistify container. When absent, the application
+continues serving HTTP and gRPC while `GET /metrics` returns `404`. When
+configured, the central `gaulatti/prometheus` deployment must hold the same
+secret, reach Mistify over the managed private service network, and send it as a
+Bearer token when scraping `GET /metrics`. Do not place the token in repository
+variables, Compose files, metric labels, logs, or URLs.
 
 Prometheus scrape configuration, storage, dashboards, and alerts remain owned
 by `gaulatti/prometheus`; Mistify owns only its instrumentation and protected

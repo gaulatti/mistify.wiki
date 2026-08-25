@@ -1,9 +1,11 @@
 # Observability
 
 Mistify exposes Prometheus text format at `GET /metrics`. The endpoint is
-private: `METRICS_BEARER_TOKEN` is required at application startup and every
-scrape must provide `Authorization: Bearer <token>`. Missing or invalid
-credentials receive `401`. The credential is never emitted in the response.
+private when enabled: configure `METRICS_BEARER_TOKEN` and require every scrape
+to provide `Authorization: Bearer <token>`. Missing or invalid credentials
+receive `401`. When the token is unconfigured, `/metrics` returns `404` while
+the HTTP and gRPC application remains available. The credential is never
+emitted in the response.
 
 The central `gaulatti/prometheus` deployment owns the private scrape job,
 storage, dashboards, and alerts. It must reach Mistify through the managed
@@ -38,7 +40,8 @@ free-form exceptions. Correlation details belong only in protected logs.
 
 ## Verification
 
-The observability regression suite exercises missing, incorrect, and valid
-scrape credentials; parses the real Prometheus exposition; checks success and
-failure results across gRPC and worker paths; verifies callback retry and
-dependency signals; and rejects private values and unauthorized label keys.
+The observability regression suite exercises disabled metrics plus missing,
+incorrect, and valid scrape credentials; parses the real Prometheus exposition;
+checks success and failure results across gRPC and worker paths; verifies
+callback retry and dependency signals; and rejects private values and
+unauthorized label keys.
