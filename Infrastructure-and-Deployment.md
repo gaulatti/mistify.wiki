@@ -23,6 +23,11 @@ There are two main GitHub Actions workflows located in the `.github/workflows` d
      - `build-and-push`: If the base files have not changed, this job builds the application Docker image and pushes it to ghcr.io.
      - `deploy`: Deploys the application to the on-premises host, similar to the `deploy` job in `build-base.yml`.
 
+Both deployment paths configure Docker's local `json-file` logging driver with
+five rotated 50 MB files. Production activity is therefore available through
+`docker logs -f mistify`. Operation lifecycle logs include identifiers, types,
+item counts, and bounded outcomes, but never payload bodies or credentials.
+
 ### Required observability secret
 
 Both deployment workflows pass the optional GitHub Actions secret

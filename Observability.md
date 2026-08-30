@@ -24,9 +24,24 @@ private service network and receive the bearer token through its secret store.
 | Models and domain | model operation, phase, availability, item and batch metrics | controlled operation, phase, model, endpoint, outcome |
 | Runtime | process RSS/threads, Torch backend availability, aggregate GPU memory/utilization | controlled device backend only |
 
-The queue depth is read directly from Redis on each authenticated scrape. GPU
-memory is aggregated across visible devices and utilization reports the maximum,
-so no raw device identifier becomes a label.
+The queue depth is read directly from Redis on each authenticated scrape and is
+the sum of pending and in-flight operations. Queue transitions distinguish
+enqueue, claim, acknowledgment, requeue, startup recovery, malformed-operation
+dead-lettering, duplicate rejection, and errors. GPU memory is aggregated across
+visible devices and utilization reports the maximum, so no raw device identifier
+becomes a label.
+
+## Operation durability
+
+Workers claim operations atomically from the pending Redis list into an
+in-flight list. A claim is acknowledged and deleted only after the result
+callback succeeds. If all immediate callback attempts fail, the original
+operation is returned behind pending work for another delivery cycle. On
+startup, Mistify returns interrupted in-flight claims to the pending list.
+Malformed claims move to a dead-letter list instead of disappearing.
+
+This is an at-least-once contract: Monitor and any other callback consumer must
+handle repeated operation results idempotently.
 
 ## Cardinality and privacy contract
 
