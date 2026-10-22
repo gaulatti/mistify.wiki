@@ -22,7 +22,24 @@ private service network and receive the bearer token through its secret store.
 | Worker | `mistify_operation_jobs_total`, duration | normalized operation, outcome |
 | Callback dependency | `mistify_callback_requests_total`, duration, retry counter | channel, outcome, normalized operation |
 | Models and domain | model operation, phase, availability, item and batch metrics | controlled operation, phase, model, endpoint, outcome |
+| Translation coverage | `mistify_translation_skipped_total` | `reason` (controlled enum) |
 | Runtime | process RSS/threads, Torch backend availability, aggregate GPU memory/utilization | controlled device backend only |
+
+`mistify_translation_skipped_total` counts requests where translation was
+deliberately declined because the resolved source language has no supported
+translator equivalent, and the original text was returned unchanged. It is a
+healthy, text-preserving outcome, so it is deliberately **not** counted as an
+operation failure. The `reason` label is a controlled enum:
+
+| `reason` | Meaning |
+|---|---|
+| `declared_untranslatable` | The caller-supplied language is in `UNTRANSLATABLE_LANGUAGES`, so no detection was attempted. |
+| `detected_unsupported` | FastText identified the language confidently, but the translator cannot handle it. |
+| `resolved_unsupported` | Resolution finished with a language outside the supported set and no intelligible relative. |
+
+A sustained rise in `detected_unsupported` for one language usually means the
+language belongs in `SUPPORTED_TRANSLATION_LANGUAGES` or needs an entry in
+`UNSUPPORTED_TRANSLATION_FALLBACKS`, not that the input is bad.
 
 The queue depth is read directly from Redis on each authenticated scrape and is
 the sum of pending and in-flight operations. Queue transitions distinguish

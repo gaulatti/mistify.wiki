@@ -18,11 +18,72 @@ The service is organized into a modular structure to separate concerns and impro
 
 The service leverages several state-of-the-art machine learning models to perform its tasks:
 
-- **Language Detection**: Uses Facebook's FastText model (`lid.176.bin`) to identify the language of a given text.
+- **Language Detection**: Uses Facebook's FastText model (`lid.176.bin`) to identify the language of a given text. FastText runs on CPU; it is not a Torch model and is never placed on the GPU. When a caller already knows the language and supplies it, detection is skipped entirely.
 - **Content Classification**: Employs a zero-shot classification pipeline with a BART model (`valhalla/distilbart-mnli-12-3`) to categorize text based on custom labels.
-- **Translation**: Utilizes the Seamless M4T v2 model (`facebook/seamless-m4t-v2-large`) for translation.
+- **Translation**: Utilizes the Seamless M4T v2 model (`facebook/seamless-m4t-v2-large`) for translation. Seamless exposes 98 text language tokens, so the translator's supported set is narrower than FastText's 176 detectable labels. See [Source-language resolution](#source-language-resolution).
 - **Embeddings**: Generates sentence embeddings using the `all-MiniLM-L6-v2` model from the `sentence-transformers` library.
 - **Clustering**: Performs entity-aware, topic-gated community detection using `spaCy` for entity extraction and `networkx` for graph-based community detection.
+
+### Source-language resolution
+
+FastText detects 176 labels; Seamless M4T v2 accepts 98. `/translate` therefore
+resolves a caller-supplied or detected language onto the translator's supported
+set before invoking the model, in this order:
+
+1. **Normalize** the supplied value — strip `__label__`, lowercase, apply
+   `TRANSLATION_LANGUAGE_ALIASES` (`eng` → `en`).
+2. **Map to an intelligible relative** via `UNSUPPORTED_TRANSLATION_FALLBACKS`
+   when the language itself is unsupported but a mutually intelligible supported
+   language exists (`cnr` → `sr`, `lb` → `de`, `tk` → `tr`).
+3. **Decline** when the language is in `UNTRANSLATABLE_LANGUAGES` — supported by
+   neither Seamless nor any close relative (`sq`, `dv`, `rw`, `mi`, `shn`).
+4. **Detect** with FastText only when no usable language was supplied.
+5. **Decline** when the top detected label is at or above
+   `CONFIDENT_DETECTION_PROBABILITY` (0.50) but unsupported. Below that floor a
+   lower-ranked supported candidate is preferred instead.
+
+When a request is declined the original text is returned unchanged, with
+`source_language` set to the language actually identified, and
+`mistify_translation_skipped_total` is incremented.
+
+Two rules matter when editing these tables:
+
+- **Probability outranks support.** Preferring the first *supported* candidate
+  regardless of probability previously let a confident detection lose to noise:
+  Finnish at 0.998 was translated as Thai at 0.0005, because `fi` was missing
+  from the supported set. A confident unsupported label means the text is
+  untranslatable, not that the runner-up is correct.
+- **Accepting a language is not enough; it must also be mappable.** A code in
+  `SUPPORTED_TRANSLATION_LANGUAGES` must also appear in `seamless_lang_mapping`
+  (`src/helpers/async_wrappers.py`), or it silently degrades to English. A
+  regression test asserts that no supported two-letter code is unmappable.
+
+### Decode budget and repetition
+
+Two generation settings guard against degenerate output, where the decoder emits
+`"I'm sorry, I'm sorry, I'm sorry"` instead of a translation:
+
+- **`no_repeat_ngram_size: 3`** — beam search runs with `do_sample=False`, which
+  loops whenever the decoder's end-of-sequence probability stays low. Blocking
+  repeated trigrams ends the loop without penalising the legitimate repetition of
+  names and places in news copy.
+- **A decode budget scaled to the input**, via `approximate_token_count`, rather
+  than the previous flat 96-token floor. A loop can only fill the budget it is
+  given, and a five-word headline previously received an eight-fold one.
+
+`approximate_token_count` exists because Japanese, Chinese and Thai carry no
+spaces, so `str.split()` reports **one** "word" for an entire headline no matter
+how long it is. Every length guard built on whitespace silently collapsed for
+those scripts: they received the largest decode budget and the weakest length
+checks, which is why degenerate output was most visible in Japanese. The helper
+counts CJK and Thai characters directly and falls back to whitespace splitting
+for the remainder, so mixed text is handled too.
+
+Note that the remaining input-truncation path (`max_input_tokens`) is still
+whitespace-based and therefore never triggers for unspaced scripts. That is
+tolerable today because Merriman delivers titles capped at 500 characters, well
+within the model's context, but it must be fixed before this endpoint is used for
+article bodies.
 
 ## API Endpoints
 
